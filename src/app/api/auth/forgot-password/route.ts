@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
+import { createSupabaseAuthClient } from '@/lib/supabase-auth';
 
 export async function POST(req: NextRequest) {
   try {
@@ -25,24 +26,19 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Generate reset token
-    const token = crypto.randomUUID();
-    const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour from now
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin;
+    const { error } = await createSupabaseAuthClient().auth.resetPasswordForEmail(
+      user.email,
+      { redirectTo: `${baseUrl.replace(/\/$/, '')}/reset-password` },
+    );
 
-    // Create PasswordReset record
-    await db.passwordReset.create({
-      data: {
-        userId: user.id,
-        token,
-        expiresAt,
-      },
-    });
+    if (error) {
+      console.error('Supabase password recovery failed:', error.message);
+      return NextResponse.json({ error: 'Could not send a reset link right now. Please try again later.' }, { status: 503 });
+    }
 
-    // In production, send email with reset link
-    // For development, return the token in response
     return NextResponse.json({
       message: "If an account with that email exists, we've sent a reset link.",
-      ...(process.env.NODE_ENV !== 'production' && { token }),
     });
   } catch (error) {
     console.error('Forgot password error:', error);

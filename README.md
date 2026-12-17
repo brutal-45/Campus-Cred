@@ -128,7 +128,9 @@ npm install
 
 ### 2. Create a Supabase project
 
-Create a project at [supabase.com](https://supabase.com), then copy its PostgreSQL connection strings from **Project Settings → Database → Connection string**. Use the pooler URL for `DATABASE_URL` and the direct connection URL for `DIRECT_URL`.
+The existing Supabase project is `Campus-Cred` (`cskladskyhyqdtnqlggn`, region `ap-southeast-1`). Copy its PostgreSQL connection strings from **Project Settings → Database → Connection string**. Use the pooler URL for `DATABASE_URL` and the direct connection URL for `DIRECT_URL`. Set `SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_URL` to the project URL and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to its publishable key. Configure these values in your local/deployment secret environment; never commit database passwords or service-role keys.
+
+Email/password credentials are handled by Supabase Auth; Prisma continues to use Supabase Postgres for app profiles and domain data. Email confirmation is currently enabled on the project. Set the Supabase Auth **Site URL** and **Redirect URLs** to your deployed app URL (and localhost for development), and ensure SMTP/email delivery is configured before production signups. New users must confirm email before signing in. Existing accounts created before this switch need migration into Supabase Auth. For the administrator account, set `ADMIN_PASSWORD` in your private environment together with `SUPABASE_SERVICE_ROLE_KEY`, then run `npm run db:seed`; this syncs the existing Prisma admin and Supabase Auth account. Afterwards, use the app's Forgot password flow to send a recovery link to `ADMIN_EMAIL`.
 
 Create a **public** Storage bucket named `campuscred-assets` (or use a different name and set `SUPABASE_STORAGE_BUCKET`). The app uses it for profile photos and generated certificate files. Keep the service-role key private and only set it as a server-side environment variable.
 

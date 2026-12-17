@@ -146,7 +146,7 @@ export function Navbar() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Logo — height 36px, links to homepage or dashboard */}
         <button
-          onClick={() => handleNavigate(isAuthenticated ? 'dashboard' : 'landing')}
+          onClick={() => router.push('/')}
           className="flex items-center focus:outline-none"
           aria-label="CampusCred Home"
         >
@@ -154,6 +154,7 @@ export function Navbar() {
             size={36}
             variant={isDarkMode ? 'white' : 'dark'}
             animate={false}
+            clickable={false}
           />
         </button>
 

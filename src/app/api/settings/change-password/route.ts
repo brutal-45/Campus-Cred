@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { verifyAccessToken, comparePassword, hashPassword } from '@/lib/auth';
+import { verifyAccessToken } from '@/lib/auth';
+import { createSupabaseAuthClient } from '@/lib/supabase-auth';
 
 function validatePasswordStrength(password: string): string | null {
   if (password.length < 8) {
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest) {
     // Get user with password hash
     const user = await db.user.findUnique({
       where: { id: payload.userId },
-      select: { id: true, passwordHash: true },
+      select: { id: true, email: true },
     });
 
     if (!user) {
@@ -65,27 +66,25 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Verify current password
-    const isCurrentPasswordValid = await comparePassword(currentPassword, user.passwordHash);
-    if (!isCurrentPasswordValid) {
-      return NextResponse.json(
-        { error: 'Current password is incorrect' },
-        { status: 400 }
-      );
-    }
-
-    // Validate new password strength
+    // Validate before asking Supabase to verify the current credential.
     const passwordError = validatePasswordStrength(newPassword);
     if (passwordError) {
       return NextResponse.json({ error: passwordError }, { status: 400 });
     }
 
-    // Hash and update password
-    const newPasswordHash = await hashPassword(newPassword);
-    await db.user.update({
-      where: { id: user.id },
-      data: { passwordHash: newPasswordHash },
+    const supabase = createSupabaseAuthClient();
+    const { data: signIn, error: signInError } = await supabase.auth.signInWithPassword({
+      email: user.email,
+      password: String(currentPassword),
     });
+    if (signInError || !signIn.session) {
+      return NextResponse.json({ error: 'Current password is incorrect' }, { status: 400 });
+    }
+
+    const { error: updateError } = await supabase.auth.updateUser({ password: String(newPassword) });
+    if (updateError) {
+      return NextResponse.json({ error: updateError.message }, { status: 400 });
+    }
 
     return NextResponse.json({
       message: 'Password changed successfully',

@@ -28,17 +28,18 @@ export function ResetPasswordPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
-  // Get token from URL search params or localStorage
-  const [resetToken, setResetToken] = useState<string>('');
+  // Supabase recovery links return short-lived credentials in the URL fragment.
+  const [resetSession, setResetSession] = useState<{ accessToken: string; refreshToken: string } | null>(null);
 
   React.useEffect(() => {
-    // Try URL params first
-    const urlParams = new URLSearchParams(window.location.search);
-    const tokenFromUrl = urlParams.get('token');
-    // Then try localStorage
-    const tokenFromStorage = localStorage.getItem('cc_reset_token');
-    const token = tokenFromUrl || tokenFromStorage || '';
-    setResetToken(token);
+    const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const accessToken = params.get('access_token');
+    const refreshToken = params.get('refresh_token');
+    const tokenType = params.get('type');
+    if (accessToken && refreshToken && tokenType === 'recovery') {
+      setResetSession({ accessToken, refreshToken });
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    }
   }, []);
 
   // Password validation
@@ -70,7 +71,7 @@ export function ResetPasswordPage() {
     e.preventDefault();
     if (!validations.isValid) return;
 
-    if (!resetToken) {
+    if (!resetSession) {
       toast.error('Invalid or missing reset token. Please request a new reset link.');
       return;
     }
@@ -80,7 +81,7 @@ export function ResetPasswordPage() {
       const res = await fetch('/api/auth/reset-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: resetToken, password }),
+        body: JSON.stringify({ ...resetSession, password }),
       });
 
       const data = await res.json();
@@ -91,8 +92,6 @@ export function ResetPasswordPage() {
       }
 
       setIsSuccess(true);
-      // Clear the stored token
-      localStorage.removeItem('cc_reset_token');
       toast.success('Password reset successfully!');
     } catch {
       toast.error('Something went wrong. Please try again.');
@@ -143,7 +142,7 @@ export function ResetPasswordPage() {
                   </p>
                 </div>
 
-                {!resetToken && (
+                {!resetSession && (
                   <div className="bg-danger/10 border border-danger/20 rounded-lg p-3 mb-4">
                     <p className="text-danger text-xs">
                       No reset token found. Please request a new password reset link.
@@ -236,7 +235,7 @@ export function ResetPasswordPage() {
                   {/* Submit Button */}
                   <Button
                     type="submit"
-                    disabled={!validations.isValid || isLoading || !resetToken}
+                    disabled={!validations.isValid || isLoading || !resetSession}
                     className="w-full btn-primary text-white font-semibold h-11 rounded-xl text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {isLoading ? (

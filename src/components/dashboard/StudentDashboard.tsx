@@ -162,8 +162,8 @@ export function StudentDashboard() {
         <aside className="hidden lg:flex flex-col w-60 bg-navy sticky top-0 h-screen">
           {/* Sidebar header with logo */}
           <div className="h-16 flex items-center px-4" style={{ borderBottom: '1px solid rgba(255,255,255,0.10)' }}>
-            <button onClick={() => navigate('landing')} className="focus:outline-none">
-              <CampusCredLogo size={34} variant="white" />
+            <button onClick={() => window.location.assign('/')} className="focus:outline-none" aria-label="CampusCred Home">
+              <CampusCredLogo size={34} variant="white" clickable={false} />
             </button>
           </div>
 

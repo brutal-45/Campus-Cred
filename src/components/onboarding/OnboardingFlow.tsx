@@ -230,6 +230,7 @@ export function OnboardingFlow() {
               size={36}
               variant="white"
               animate={currentStep === 0}
+              clickable={false}
             />
           </button>
         </div>

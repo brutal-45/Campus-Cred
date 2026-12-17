@@ -181,7 +181,7 @@ export function PublicPortfolioPage() {
   return (
     <div className="min-h-screen bg-background relative">
       {/* CampusCred Watermark */}
-      <CampusCredLogo size={80} variant="icon" className="absolute bottom-4 right-4 opacity-[0.05]" />
+      <CampusCredLogo size={80} variant="icon" clickable={false} className="absolute bottom-4 right-4 opacity-[0.05]" />
 
       {/* Decorative background */}
       <div className="absolute top-0 left-0 w-full h-72 bg-gradient-to-b from-muted/50 to-transparent" />

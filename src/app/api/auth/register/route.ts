@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { hashPassword, generateAccessToken, generateRefreshToken } from '@/lib/auth';
+import { createSupabaseAuthClient } from '@/lib/supabase-auth';
+import { randomUUID } from 'node:crypto';
 
 export async function POST(req: NextRequest) {
   try {
@@ -87,8 +89,32 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Hash password
-    const passwordHash = await hashPassword(password);
+    // Create credentials in Supabase Auth. The app's Prisma User remains the
+    // profile/domain record, while Supabase is the sole password authority.
+    const { data: signUpData, error: signUpError } = await createSupabaseAuthClient().auth.signUp({
+      email: email.toLowerCase(),
+      password,
+      options: {
+        data: { full_name: String(fullName).trim(), role: userRole },
+        emailRedirectTo: process.env.NEXT_PUBLIC_APP_URL
+          ? `${process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, '')}/login`
+          : undefined,
+      },
+    });
+
+    if (signUpError || !signUpData.user) {
+      console.error('Supabase signup failed:', signUpError?.message);
+      return NextResponse.json(
+        { error: signUpError?.message.includes('already registered')
+          ? 'An account with this email already exists'
+          : 'Could not create your account. Check the email and password, then try again.' },
+        { status: signUpError?.message.includes('already registered') ? 409 : 400 }
+      );
+    }
+
+    // Legacy profile column retained for compatibility with existing data; it
+    // is never used for authentication after enabling Supabase Auth.
+    const passwordHash = await hashPassword(randomUUID());
 
     // Create user
     const user = await db.user.create({
@@ -184,7 +210,15 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Generate tokens
+    if (!signUpData.session) {
+      return NextResponse.json({
+        message: 'Account created. Check your email to confirm your address, then sign in.',
+        requiresEmailConfirmation: true,
+        user: { id: user.id, fullName: user.fullName, email: user.email },
+      }, { status: 202 });
+    }
+
+    // Generate the existing app token only after Supabase Auth returns a session.
     const accessToken = generateAccessToken({
       userId: user.id,
       email: user.email,
