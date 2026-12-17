@@ -1,46 +1,63 @@
 'use client';
 
 import React from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 
 interface BackButtonProps {
-  /** Navigation callback when back is clicked */
+  /** Custom behavior for step-based flows or destinations without a route mapping. */
   onClick: () => void;
-  /** Optional label text next to the arrow. If omitted, shows only the icon */
+  /** Destination label; common labels navigate to a stable route rather than stale in-memory view state. */
   label?: string;
-  /** Where the button navigates to — shown as subtle hint on hover */
   to?: string;
-  /** Visual variant */
   variant?: 'icon' | 'text' | 'floating';
-  /** Additional CSS classes */
   className?: string;
 }
 
-/**
- * Consistent back navigation button used across CampusCred.
- *
- * - `variant="icon"`     — Small rounded icon button (default, for headers)
- * - `variant="text"`     — Inline text link with arrow (for card footers)
- * - `variant="floating"` — Fixed-position floating back button
- *
- * No framer-motion — uses CSS transitions only.
- */
-export function BackButton({
-  onClick,
-  label,
-  to,
-  variant = 'icon',
-  className = '',
-}: BackButtonProps) {
+const destinationByLabel: Record<string, string> = {
+  Home: '/',
+  Login: '/login',
+  Dashboard: '/dashboard',
+};
+
+export function BackButton({ onClick, label, to, variant = 'icon', className = '' }: BackButtonProps) {
+  const router = useRouter();
+  const destination = to ? destinationByLabel[to] : undefined;
+  const handleClick = () => {
+    if (destination) router.push(destination);
+    else onClick();
+  };
+
+  const common = {
+    type: 'button' as const,
+    onClick: handleClick,
+    title: to ? `Back to ${to}` : 'Go back',
+    'aria-label': to ? `Back to ${to}` : 'Go back',
+  };
+
+  if (destination) {
+    const linkClass = variant === 'text'
+      ? `inline-flex items-center gap-1.5 text-sm text-blue-200/60 hover:text-blue-400 transition-colors group ${className}`
+      : variant === 'floating'
+        ? `fixed top-4 left-4 z-50 w-10 h-10 rounded-xl border flex items-center justify-center transition-colors shadow-lg text-blue-200/70 hover:text-white hover:bg-white/10 ${className}`
+        : `w-10 h-10 rounded-xl border flex items-center justify-center transition-colors shrink-0 text-blue-200/60 hover:text-white hover:bg-white/10 ${className}`;
+    return (
+      <Link href={destination} className={linkClass} title={`Back to ${to}`} aria-label={`Back to ${to}`}>
+        <ArrowLeft className={`w-4 h-4 ${variant === 'text' ? 'transition-transform group-hover:-translate-x-0.5' : ''}`} />
+        {variant === 'text' ? (label || 'Back') : null}
+      </Link>
+    );
+  }
+
   if (variant === 'text') {
     return (
       <button
-        onClick={onClick}
+        {...common}
         className={`inline-flex items-center gap-1.5 text-sm transition-colors group ${className}`}
         style={{ color: 'rgba(191,219,254,0.50)' }}
         onMouseEnter={(e) => { e.currentTarget.style.color = '#60A5FA'; }}
         onMouseLeave={(e) => { e.currentTarget.style.color = 'rgba(191,219,254,0.50)'; }}
-        title={to ? `Back to ${to}` : 'Go back'}
       >
         <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
         {label || 'Back'}
@@ -51,13 +68,9 @@ export function BackButton({
   if (variant === 'floating') {
     return (
       <button
-        onClick={onClick}
+        {...common}
         className={`fixed top-4 left-4 z-50 w-10 h-10 rounded-xl border flex items-center justify-center transition-colors shadow-lg ${className}`}
-        style={{
-          backgroundColor: 'rgba(20,25,56,0.80)',
-          borderColor: 'rgba(255,255,255,0.10)',
-          color: 'rgba(191,219,254,0.60)',
-        }}
+        style={{ backgroundColor: 'rgba(20,25,56,0.80)', borderColor: 'rgba(255,255,255,0.10)', color: 'rgba(191,219,254,0.60)' }}
         onMouseEnter={(e) => {
           e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.10)';
           e.currentTarget.style.color = '#ffffff';
@@ -66,23 +79,17 @@ export function BackButton({
           e.currentTarget.style.backgroundColor = 'rgba(20,25,56,0.80)';
           e.currentTarget.style.color = 'rgba(191,219,254,0.60)';
         }}
-        title={to ? `Back to ${to}` : 'Go back'}
       >
         <ArrowLeft className="w-4 h-4" />
       </button>
     );
   }
 
-  // Default: icon variant (rounded icon button for headers)
   return (
     <button
-      onClick={onClick}
+      {...common}
       className={`w-10 h-10 rounded-xl border flex items-center justify-center transition-colors shrink-0 ${className}`}
-      style={{
-        backgroundColor: 'rgba(255,255,255,0.05)',
-        borderColor: 'rgba(255,255,255,0.10)',
-        color: 'rgba(191,219,254,0.50)',
-      }}
+      style={{ backgroundColor: 'rgba(255,255,255,0.05)', borderColor: 'rgba(255,255,255,0.10)', color: 'rgba(191,219,254,0.50)' }}
       onMouseEnter={(e) => {
         e.currentTarget.style.backgroundColor = 'rgba(255,255,255,0.10)';
         e.currentTarget.style.borderColor = 'rgba(255,255,255,0.20)';
@@ -93,7 +100,6 @@ export function BackButton({
         e.currentTarget.style.borderColor = 'rgba(255,255,255,0.10)';
         e.currentTarget.style.color = 'rgba(191,219,254,0.50)';
       }}
-      title={to ? `Back to ${to}` : 'Go back'}
     >
       <ArrowLeft className="w-4 h-4" />
     </button>

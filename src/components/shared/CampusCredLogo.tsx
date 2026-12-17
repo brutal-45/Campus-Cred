@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { motion } from 'framer-motion';
 
 type LogoSize = 24 | 28 | 30 | 32 | 34 | 36 | 40 | 44 | 48 | 56 | 64 | 72 | 80;
@@ -15,8 +16,10 @@ interface CampusCredLogoProps {
   animate?: boolean;
   /** Optional className for the wrapper div. */
   className?: string;
-  /** Called when the logo is clicked. */
+  /** Called when the logo is clicked. Defaults to navigating to the home page. */
   onClick?: () => void;
+  /** Disable click-to-home for decorative logo artwork. */
+  clickable?: boolean;
 }
 
 /*
@@ -61,6 +64,7 @@ export function CampusCredLogo({
   animate = false,
   className = '',
   onClick,
+  clickable = true,
 }: CampusCredLogoProps) {
   const isIcon = variant === 'icon';
   const isWhite = variant === 'white';
@@ -84,12 +88,9 @@ export function CampusCredLogo({
     size >= 30 ? 14 :
     13;
 
-  return (
+  const logo = (
     <div
-      className={`flex items-center gap-2 ${onClick ? 'cursor-pointer' : ''} ${className}`}
-      onClick={onClick}
-      role={onClick ? 'button' : undefined}
-      tabIndex={onClick ? 0 : undefined}
+      className={`flex items-center gap-2 ${clickable ? 'cursor-pointer' : ''} ${className}`}
       style={{ padding: '8px', minWidth: size + 16, minHeight: size + 16 }}
     >
       {/* Shield SVG */}
@@ -171,5 +172,20 @@ export function CampusCredLogo({
         </motion.span>
       )}
     </div>
+  );
+
+  if (!clickable) return logo;
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} aria-label="CampusCred home" className="inline-flex border-0 bg-transparent p-0">
+        {logo}
+      </button>
+    );
+  }
+
+  return (
+    <Link href="/" aria-label="CampusCred home" className="inline-flex" onClick={(event) => event.stopPropagation()}>
+      {logo}
+    </Link>
   );
 }

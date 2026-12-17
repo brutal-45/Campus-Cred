@@ -4,6 +4,7 @@
  */
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import { createClient } from '@supabase/supabase-js';
 
 const prisma = new PrismaClient();
 
@@ -35,7 +36,34 @@ async function main() {
     },
   });
 
-  console.log('✅ Admin user seeded:', admin.email, '| Role:', admin.role);
+  const supabaseUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !serviceRoleKey) {
+    throw new Error('Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to sync the admin with Supabase Auth.');
+  }
+
+  const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const { data: users, error: listError } = await supabaseAdmin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+  if (listError) throw listError;
+  const authUser = users.users.find((user) => user.email?.toLowerCase() === adminEmail);
+
+  const { error: authSyncError } = authUser
+    ? await supabaseAdmin.auth.admin.updateUserById(authUser.id, {
+        password: adminPassword,
+        email_confirm: true,
+        user_metadata: { full_name: 'CampusCred Admin', role: 'admin' },
+      })
+    : await supabaseAdmin.auth.admin.createUser({
+        email: adminEmail,
+        password: adminPassword,
+        email_confirm: true,
+        user_metadata: { full_name: 'CampusCred Admin', role: 'admin' },
+      });
+  if (authSyncError) throw authSyncError;
+
+  console.log('✅ Admin profile and Supabase Auth credentials synced for:', admin.email);
 }
 
 main()

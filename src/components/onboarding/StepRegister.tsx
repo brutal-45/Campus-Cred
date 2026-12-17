@@ -214,6 +214,12 @@ export function StepRegister({ onNext }: StepRegisterProps) {
         return;
       }
 
+      if (data.requiresEmailConfirmation) {
+        toast.success('Account created. Check your email to confirm it, then sign in.');
+        router.replace('/login');
+        return;
+      }
+
       setUser(data.user);
       setToken(data.token);
 

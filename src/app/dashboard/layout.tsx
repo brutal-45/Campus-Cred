@@ -166,7 +166,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           {/* Sidebar header with logo */}
           <div className="h-16 flex items-center px-4" style={{ borderBottom: '1px solid rgba(255,255,255,0.10)' }}>
             <button onClick={() => router.push('/')} className="focus:outline-none">
-              <CampusCredLogo size={sidebarCollapsed ? 28 : 34} variant={sidebarCollapsed ? 'icon' : 'white'} />
+              <CampusCredLogo size={sidebarCollapsed ? 28 : 34} variant={sidebarCollapsed ? 'icon' : 'white'} clickable={false} />
             </button>
             <button
               onClick={() => setSidebarCollapsed(!sidebarCollapsed)}

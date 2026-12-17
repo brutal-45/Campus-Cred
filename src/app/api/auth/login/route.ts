@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { comparePassword, generateAccessToken, generateRefreshToken } from '@/lib/auth';
+import { generateAccessToken, generateRefreshToken } from '@/lib/auth';
+import { createSupabaseAuthClient } from '@/lib/supabase-auth';
 
 // ─── Admin Configuration ───
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'creatorsports81@gmail.com').toLowerCase();
@@ -56,10 +57,19 @@ export async function POST(req: NextRequest) {
     // configuration returns a useful API response instead of a blank 500 page.
     const { db } = await import('@/lib/db');
 
-    // Find user by email
-    let user = await db.user.findUnique({
-      where: { email: email.toLowerCase() },
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const { data: authData, error: authError } = await createSupabaseAuthClient().auth.signInWithPassword({
+      email: normalizedEmail,
+      password: String(password),
     });
+
+    if (authError || !authData.user) {
+      return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
+    }
+
+    // Supabase Auth owns credential verification; Prisma retains the app profile
+    // and existing domain data (tasks, submissions, roles, sessions).
+    const user = await db.user.findUnique({ where: { email: normalizedEmail } });
 
     if (!user) {
       return NextResponse.json(
@@ -73,28 +83,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: 'Access denied. Admin login is restricted.' },
         { status: 403 }
-      );
-    }
-
-    const isPasswordValid = await comparePassword(password, user.passwordHash);
-    if (!isPasswordValid) {
-      // Log failed login attempt
-      const userAgent = req.headers.get('user-agent');
-      const { deviceName } = parseDeviceInfo(userAgent);
-      const ipAddress = req.headers.get('x-forwarded-for') || req.headers.get('x-real-ip') || null;
-
-      await db.loginHistory.create({
-        data: {
-          userId: user.id,
-          ipAddress: ipAddress?.split(',')[0]?.trim() || null,
-          device: deviceName,
-          success: false,
-        },
-      });
-
-      return NextResponse.json(
-        { error: 'Invalid email or password' },
-        { status: 401 }
       );
     }
 

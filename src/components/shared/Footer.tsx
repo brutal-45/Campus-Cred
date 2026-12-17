@@ -65,11 +65,11 @@ export function Footer() {
         {/* Centered Logo — white version, height 32px */}
         <div className="flex justify-center mb-12">
           <button
-            onClick={() => navigate('landing')}
+            onClick={() => window.location.assign('/')}
             className="focus:outline-none"
             aria-label="CampusCred Home"
           >
-            <CampusCredLogo size={32} variant="white" />
+            <CampusCredLogo size={32} variant="white" clickable={false} />
           </button>
         </div>
 
